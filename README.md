@@ -1,4 +1,4 @@
-# ghost-decision-training
+# ghost-decision
 
 Dataset, Neon / Google teacher distillation, BF16 LoRA fine-tuning, 200-case `/v1/systemone` evaluation, and recursive data flywheel for [`ferdous/ghost-decision-0.8b-GGUF`](https://huggingface.co/ferdous/ghost-decision-0.8b-GGUF) (Apache-2.0, `774 MiB` Q8_0 CPU classifier shared by [Ghost](https://github.com/ferdousbhai/ghost) and [For you](https://github.com/ferdousbhai/for-you) via [omarchy-local-ai](https://github.com/ferdousbhai/omarchy-local-ai)).
 

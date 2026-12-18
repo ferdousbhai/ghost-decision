@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for ghost-decision-training dataset builders, teacher helpers, and flywheel."""
+"""Unit tests for ghost-decision dataset builders, teacher helpers, and flywheel."""
 import copy
 import json
 import os
