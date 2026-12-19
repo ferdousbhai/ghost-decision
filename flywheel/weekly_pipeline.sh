@@ -194,10 +194,9 @@ echo "=== 6. Running detached Colab L4 BF16 LoRA training & 200-case Q8_0 eval =
 echo "=== 7. Promotion gate (flywheel/promote.py) ==="
 PROMOTE_OUT="$RUN_DIR/promote_decision.json"
 if python3 flywheel/promote.py \
-  --candidate out/colab/eval_report.json \
+  --candidate out/colab/training_report.json \
   --champion champion_eval_report.json \
-  --gguf-path out/colab/ghost-decision-0.8b-Q8_0.gguf \
-  --emit-omarchy-snippet > "$PROMOTE_OUT"; then
+  --gguf-path out/colab/ghost-decision-0.8b-Q8_0.gguf > "$PROMOTE_OUT"; then
   chmod 600 "$PROMOTE_OUT"
   post_for_you \
     "Ghost Decision weekly candidate PASSED gate: ready for your go" \
