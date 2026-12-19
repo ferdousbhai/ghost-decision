@@ -331,8 +331,31 @@ def is_uncertain_audit_row(row: dict, lo: float = 0.15, hi: float = 0.85) -> boo
     return False
 
 
-def mine_audit_logs(input_paths, out_dir: Path, include_uncertain: bool = False, max_items: int = 200, blocklist_terms=()):
+def _load_shadow_disagreements(shadow_audit_paths) -> dict:
+    """Index teacher shadow disagreements by exported row id (`audit:<fp[:12]>`)."""
+    by_id = {}
+    for raw_p in shadow_audit_paths or ():
+        p = Path(raw_p)
+        if not p.is_file():
+            continue
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        diffs = (data.get("teacher") or {}).get("disagreements") or []
+        for diff in diffs:
+            if not isinstance(diff, dict):
+                continue
+            fp = str(diff.get("fingerprint") or "")
+            if not fp:
+                continue
+            by_id[f"audit:{fp[:12]}"] = diff
+    return by_id
+
+
+def mine_audit_logs(input_paths, out_dir: Path, include_uncertain: bool = False, max_items: int = 200, blocklist_terms=(), shadow_audit_paths=()):
     scrubber = PiiScrubber(blocklist_terms=blocklist_terms)
+    shadow_by_id = _load_shadow_disagreements(shadow_audit_paths)
     clusters = defaultdict(list)
     stats = Counter()
 
@@ -350,9 +373,11 @@ def mine_audit_logs(input_paths, out_dir: Path, include_uncertain: bool = False,
                 stats["json_err"] += 1
                 continue
             stats["total_seen"] += 1
+            shadow_diff = shadow_by_id.get(str(row.get("id") or ""))
             is_override = bool(row.get("owner_outcome") or row.get("label_source") == "owner_override")
+            is_shadow = shadow_diff is not None or row.get("label_source") == "shadow_disagreement"
             is_uncertain = include_uncertain and is_uncertain_audit_row(row)
-            if not (is_override or is_uncertain):
+            if not (is_override or is_shadow or is_uncertain):
                 stats["skipped_non_failure"] += 1
                 continue
             if stats["kept"] >= max_items:
@@ -360,7 +385,6 @@ def mine_audit_logs(input_paths, out_dir: Path, include_uncertain: bool = False,
                 continue
 
             task = row.get("task", "ambient")
-            outcome = row.get("owner_outcome") or ("uncertain_margin" if is_uncertain else "override")
             source = (row.get("state") or {}).get("source") if isinstance(row.get("state"), dict) else row.get("source", "unknown")
             predicted = ""
             ans = row.get("answers") or row.get("model_answers") or {}
@@ -370,19 +394,36 @@ def mine_audit_logs(input_paths, out_dir: Path, include_uncertain: bool = False,
                 elif isinstance(ans.get("route"), dict):
                     predicted = str(ans["route"].get("choice") or "")
 
+            if is_override:
+                outcome = str(row.get("owner_outcome") or "override")
+            elif shadow_diff is not None:
+                loc_act = str((shadow_diff.get("local") or {}).get("action") or "unknown")
+                tch_act = str((shadow_diff.get("teacher") or {}).get("action") or "unknown")
+                predicted = predicted or loc_act
+                outcome = f"shadow_{loc_act}_vs_{tch_act}"
+                stats["shadow_disagreements"] += 1
+            elif is_shadow:
+                outcome = "shadow_disagreement"
+                stats["shadow_disagreements"] += 1
+            else:
+                outcome = "uncertain_margin"
+
             scrubbed_state = scrubber.scrub_value(row.get("state") if row.get("state") is not None else {
                 "prompt": row.get("prompt", ""),
                 "candidates": row.get("candidates", []),
             })
             cluster_key = f"{task}:{source or 'unknown'}:{outcome}:{predicted or 'any'}"
-            clusters[cluster_key].append({
+            example = {
                 "task": task,
                 "source": source or "unknown",
                 "owner_outcome": outcome,
                 "predicted": predicted or None,
                 "state": scrubbed_state,
                 "targets_hint": row.get("targets"),
-            })
+            }
+            if shadow_diff is not None:
+                example["shadow_flags"] = shadow_diff.get("flags") or []
+            clusters[cluster_key].append(example)
             stats["kept"] += 1
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -565,6 +606,7 @@ def main(argv=None):
 
     p_mine = sub.add_parser("mine", help="Scrub local audit JSONL and emit a Neon synthetic-twin authoring bundle")
     p_mine.add_argument("--input", action="append", required=True, help="Local 0600 audit JSONL file (repeatable)")
+    p_mine.add_argument("--shadow-audit", action="append", default=[], help="Optional JSON from `for-you decide audit --teacher --json` to include shadow disagreements")
     p_mine.add_argument("--out-dir", type=Path, required=True)
     p_mine.add_argument("--include-uncertain", action="store_true", help="Include borderline rows with probs in (0.15, 0.85)")
     p_mine.add_argument("--max-items", type=int, default=200)
@@ -590,6 +632,7 @@ def main(argv=None):
             include_uncertain=args.include_uncertain,
             max_items=args.max_items,
             blocklist_terms=blocklist,
+            shadow_audit_paths=args.shadow_audit,
         )
         print(json.dumps({"stats": payload["stats"], "archetypes": len(payload["archetypes"]), "archetypes_file": str(arch_p), "prompt_file": str(prompt_p)}, indent=2))
     else:

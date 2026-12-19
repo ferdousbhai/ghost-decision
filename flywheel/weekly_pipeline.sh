@@ -52,15 +52,30 @@ post_for_you() {
 
 cd "$REPO_ROOT"
 
-echo "=== 1. Exporting local override audits (mode 0600) ==="
-FY_EXPORT="$RUN_DIR/for_you_overrides.jsonl"
+echo "=== 1. Exporting local override & shadow-disagreement audits (mode 0600) ==="
+FY_EXPORT="$RUN_DIR/for_you_audit.jsonl"
+FY_SHADOW_JSON="$RUN_DIR/for_you_shadow_audit.json"
 GHOST_EXPORT="$RUN_DIR/ghost_lanes_overrides.jsonl"
 INPUT_ARGS=()
+SHADOW_ARGS=()
+
+HAS_GOOGLE_KEY=0
+if python3 -c 'import probe_google_teacher as pg; pg.resolve_google_key()' >/dev/null 2>&1; then
+  HAS_GOOGLE_KEY=1
+fi
 
 if command -v for-you >/dev/null 2>&1; then
-  if for-you decide audit --overrides-only --export "$FY_EXPORT" >/dev/null 2>&1 && [[ -s "$FY_EXPORT" ]]; then
-    chmod 600 "$FY_EXPORT"
-    INPUT_ARGS+=(--input "$FY_EXPORT")
+  if (( HAS_GOOGLE_KEY )); then
+    if for-you decide audit --teacher --sample 40 --export "$FY_EXPORT" --json > "$FY_SHADOW_JSON" 2>/dev/null && [[ -s "$FY_EXPORT" ]]; then
+      chmod 600 "$FY_EXPORT" "$FY_SHADOW_JSON"
+      INPUT_ARGS+=(--input "$FY_EXPORT")
+      SHADOW_ARGS+=(--shadow-audit "$FY_SHADOW_JSON")
+    fi
+  else
+    if for-you decide audit --overrides-only --export "$FY_EXPORT" >/dev/null 2>&1 && [[ -s "$FY_EXPORT" ]]; then
+      chmod 600 "$FY_EXPORT"
+      INPUT_ARGS+=(--input "$FY_EXPORT")
+    fi
   fi
 fi
 if command -v ghost >/dev/null 2>&1; then
@@ -126,6 +141,9 @@ chmod 700 "$WORK_DIR" "$MINE_DIR" "$NEON_DIR"
 MINE_ARGS=(--out-dir "$MINE_DIR" --include-uncertain)
 if [[ -f "$STATE_ROOT/pii_blocklist.txt" ]]; then
   MINE_ARGS+=(--pii-blocklist "$STATE_ROOT/pii_blocklist.txt")
+fi
+if (( ${#SHADOW_ARGS[@]} > 0 )); then
+  MINE_ARGS+=("${SHADOW_ARGS[@]}")
 fi
 if (( ${#INPUT_ARGS[@]} > 0 )); then
   python3 flywheel/mine_and_anonymize.py mine "${INPUT_ARGS[@]}" "${MINE_ARGS[@]}"

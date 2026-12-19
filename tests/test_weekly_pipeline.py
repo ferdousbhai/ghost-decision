@@ -219,6 +219,60 @@ class TestNeonTeacher(unittest.TestCase):
             p_true = rows[0]["targets"]["needs_attention"]["true"]
             self.assertAlmostEqual(p_true, (1.0 - 0.015) * ((0.90 + 0.84 + 0.88) / 3.0) + 0.015 / 2.0, places=3)
 
+    def test_mine_audit_logs_includes_shadow_disagreements_and_skips_agreements(self):
+        import mine_and_anonymize as ma
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            export_p = root / "export.jsonl"
+            shadow_p = root / "shadow.json"
+            out_dir = root / "mined"
+            export_rows = [
+                {
+                    "id": "audit:aaaa11112222",
+                    "task": "ambient",
+                    "source": "Travels",
+                    "kind": "reminder",
+                    "label_source": "teacher",
+                    "owner_outcome": None,
+                    "state": {"source": "Travels", "kind": "reminder", "title": "Renew visa for alice@private.org"},
+                    "targets": {"needs_attention": 0.96},
+                },
+                {
+                    "id": "audit:bbbb33334444",
+                    "task": "ambient",
+                    "source": "gmail",
+                    "kind": "source",
+                    "label_source": "teacher",
+                    "owner_outcome": None,
+                    "state": {"source": "gmail", "kind": "source", "title": "Agreed newsletter"},
+                    "targets": {"needs_attention": 0.04},
+                },
+            ]
+            export_p.write_text("\n".join(json.dumps(r) for r in export_rows) + "\n", encoding="utf-8")
+            shadow_p.write_text(
+                json.dumps({
+                    "teacher": {
+                        "disagreements": [
+                            {
+                                "fingerprint": "aaaa111122229999",
+                                "source": "Travels",
+                                "kind": "reminder",
+                                "flags": ["action_diff"],
+                                "local": {"action": "block", "kept": True},
+                                "teacher": {"action": "handle", "kept": True},
+                            }
+                        ]
+                    }
+                }),
+                encoding="utf-8",
+            )
+            payload, _, prompt_p = ma.mine_audit_logs([export_p], out_dir, include_uncertain=False, shadow_audit_paths=[shadow_p])
+            self.assertEqual(payload["stats"]["kept"], 1)
+            self.assertEqual(payload["stats"]["shadow_disagreements"], 1)
+            self.assertEqual(payload["archetypes"][0]["cluster"], "ambient:Travels:shadow_block_vs_handle:block")
+            self.assertNotIn("alice@private.org", prompt_p.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
