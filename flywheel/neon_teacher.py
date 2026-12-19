@@ -41,7 +41,6 @@ def build_neon_cmd(prompt: str, model: str = DEFAULT_NEON_MODEL, timeout_secs: i
         return argv + [prompt]
     return [
         "agy",
-        "-p",
         "--model",
         model,
         "--output-format",
@@ -49,6 +48,7 @@ def build_neon_cmd(prompt: str, model: str = DEFAULT_NEON_MODEL, timeout_secs: i
         "--disable-slash-commands",
         "--print-timeout",
         f"{timeout_secs}s",
+        "--print",
         prompt,
     ]
 

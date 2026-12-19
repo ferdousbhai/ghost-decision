@@ -127,8 +127,8 @@ class TestNeonTeacher(unittest.TestCase):
         old = os.environ.pop("NEON_TEACHER_CMD", None)
         try:
             cmd = nt.build_neon_cmd("hello", model="gemini-4-neon-xhigh", timeout_secs=120)
-            self.assertEqual(cmd[:4], ["agy", "-p", "--model", "gemini-4-neon-xhigh"])
-            self.assertEqual(cmd[-1], "hello")
+            self.assertEqual(cmd[:3], ["agy", "--model", "gemini-4-neon-xhigh"])
+            self.assertEqual(cmd[-2:], ["--print", "hello"])
             os.environ["NEON_TEACHER_CMD"] = "custom-teacher --prompt {prompt} --fast"
             cmd2 = nt.build_neon_cmd("hi")
             self.assertEqual(cmd2, ["custom-teacher", "--prompt", "hi", "--fast"])

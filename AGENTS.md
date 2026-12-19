@@ -29,7 +29,7 @@ Dataset, Neon / Google teacher distillation, BF16 LoRA fine-tuning, 200-case `/v
 | `run_colab_l4.sh`, `colab_stream_download.py` | Detached Colab L4 runner with stateless HTTPS monitoring, 4m kernel heartbeat, and resumable Range download |
 | `flywheel/mine_and_anonymize.py` | Audit log miner, deterministic PII scrubber, 5-gram zero-overlap guard, Neon synthetic-twin validator/merger, `K`-run committee averaging, entropy floor, C3 soft-mix |
 | `flywheel/weekly_benchmark.py` | Weekly 200-case head-to-head benchmark (`local ghost-decision-0.8b` vs `google/gemini-decision-2`) + live `for-you`/`ghost` shadow audit + mode-`0600` history & retrain trigger |
-| `flywheel/neon_teacher.py` | Neon-as-Teacher CLI (`agy -p --model gemini-4-neon-xhigh`) authoring zero-PII synthetic twins + `K=3` calibrated soft-label committee validated via `merge_synthetic_twins` |
+| `flywheel/neon_teacher.py` | Neon-as-Teacher CLI (`agy --model gemini-4-neon-xhigh --print`) authoring zero-PII synthetic twins + `K=3` calibrated soft-label committee validated via `merge_synthetic_twins` |
 | `flywheel/weekly_pipeline.sh` | Weekly orchestrator (export overrides -> benchmark -> data-gated Neon teacher -> dataset rebuild -> Colab L4 -> `promote.py` gate -> `for-you add` approval card) |
 | `flywheel/promote.py` | Automated promotion gate vs `champion_eval_report.json` + pinned `omarchy-local-ai` TOML / `weights.lock.json` updater |
 | `champion_eval_report.json` | Zero-PII v3 champion baseline (`196/200`, `140/140` effective Ghost, 0 critical errors, 0 privacy leaks) |

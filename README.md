@@ -34,7 +34,7 @@ bash flywheel/weekly_pipeline.sh --force-train
 
 - Runtime inference stays 100% local (`ghost-decision-0.8b`).
 - Save a mode-`0600` Google AI Studio key to `~/.config/for-you/gemini-api-key` (or set `GEMINI_API_KEY`) to enable the Google Decision API column and live shadow diff (`~$0.015`/week).
-- Neon runs via `agy -p --model gemini-4-neon-xhigh` (`flywheel/neon_teacher.py`) on scrubbed zero-PII archetypes and aggregate suite gaps only, producing `K=3` committee-averaged soft targets gated by PII + 5-gram zero-overlap checks.
+- Neon runs via `agy --model gemini-4-neon-xhigh --print` (`flywheel/neon_teacher.py`) on scrubbed zero-PII archetypes and aggregate suite gaps only, producing `K=3` committee-averaged soft targets gated by PII + 5-gram zero-overlap checks.
 - Promotion stays behind one human approval gate: `weekly_pipeline.sh` posts a `for-you` card when a candidate passes `flywheel/promote.py` and never uploads to Hugging Face or swaps live weights automatically.
 
 ## Recursive Flywheel (Neon + `gemini-decision-2` + Local Overrides)
