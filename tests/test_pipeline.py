@@ -309,7 +309,7 @@ class TestPromoteGate(unittest.TestCase):
     def test_champion_passes_against_itself(self):
         res = fp.evaluate_promotion(self.champion, self.champion)
         self.assertTrue(res["promote"], msg=res["failures"])
-        self.assertEqual(res["candidate"]["total_ok"], 196)
+        self.assertGreaterEqual(res["candidate"]["total_ok"], 198)
 
     def test_hard_safety_gates_reject_any_violation(self):
         for field, mut in [

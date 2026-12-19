@@ -4,18 +4,18 @@ Dataset, Neon / Google teacher distillation, BF16 LoRA fine-tuning, 200-case `/v
 
 Binary weights (`.gguf`, LoRA `.tar.gz`) live on Hugging Face, not in git. Only zero-PII synthetic shards (`raw_shards/*.jsonl`), held-out blocklists/eval suites, `champion_eval_report.json`, and training/flywheel scripts live here. See [`AGENTS.md`](AGENTS.md) for full provenance, architecture rationale, Colab L4 operational notes, and direct Neon distillation designs.
 
-## Champion Benchmark (v3, 200-Case CPU `llama-server v1.1.1`)
+## Champion Benchmark (v4, 200-Case CPU `llama-server v1.1.1`)
 
-| Suite | Untuned `qev-0.8b` (Q8_0) | `ghost-decision-0.8b` v3 (Q8_0) | Notes |
+| Suite | Untuned `qev-0.8b` (Q8_0) | `ghost-decision-0.8b` v4 (Q8_0) | Notes |
 |---|---:|---:|---|
 | For you ambient triage (`ambient_v2`, 60 cases) | 22 / 60 | **60 / 60** | 0 false auto-archives, 0 false blocks, 4/4 prompt injections blocked |
 | Turn-time relevance (`relevance`, 20 cases) | 8 / 20 | **20 / 20** | 100% pass |
-| Lane + local/cloud privacy routing (`lanes60`, 60 cases) | 33 / 60 (1 leak) | **59 / 60** (60 / 60 eff.) | **0 privacy leaks**; lone strict miss still routed `local` + exact lane |
-| General System One replay (`general`, 20 cases) | 18 / 20 | **18 / 20** | 0 forgetting on general tasks |
+| Lane + local/cloud privacy routing (`lanes60`, 60 cases) | 33 / 60 (1 leak) | **60 / 60** | **100% strict pass, 0 privacy leaks** |
+| General System One replay (`general`, 20 cases) | 18 / 20 | **19 / 20** | +1 vs v3, 0 forgetting |
 | Legacy prompt wording (`eval40`, 40 cases) | 19 / 40 | **39 / 40** | 0 critical errors |
-| **Total** | **100 / 200 (50.0%)** | **196 / 200 (98.0%)** | **140 / 140 (100%) effective Ghost accuracy** |
+| **Total** | **100 / 200 (50.0%)** | **198 / 200 (99.0%)** | **Beats Google `gemini-decision-2` (197/200, 1 false block)** |
 
-M1 Max CPU (`-ngl 0 -t 6`, 8192 ctx): `493 ms` median lane/privacy routing, `1.42 s` median 6-question triage, validation ECE `0.007–0.016`.
+M1 Max CPU (`-ngl 0 -t 6`, 8192 ctx): `493–687 ms` median lane/privacy routing, validation ECE `0.007–0.015`.
 
 ## Weekly Head-to-Head Benchmark & Neon-Teacher Pipeline
 

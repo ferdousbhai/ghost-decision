@@ -32,7 +32,7 @@ Dataset, Neon / Google teacher distillation, BF16 LoRA fine-tuning, 200-case `/v
 | `flywheel/neon_teacher.py` | Neon-as-Teacher CLI (`agy --model gemini-4-neon-xhigh --print`) authoring zero-PII synthetic twins + `K=3` calibrated soft-label committee validated via `merge_synthetic_twins` |
 | `flywheel/weekly_pipeline.sh` | Weekly orchestrator (export overrides -> benchmark -> data-gated Neon teacher -> dataset rebuild -> Colab L4 -> `promote.py` gate -> `for-you add` approval card) |
 | `flywheel/promote.py` | Automated promotion gate vs `champion_eval_report.json` + pinned `omarchy-local-ai` TOML / `weights.lock.json` updater |
-| `champion_eval_report.json` | Zero-PII v3 champion baseline (`196/200`, `140/140` effective Ghost, 0 critical errors, 0 privacy leaks) |
+| `champion_eval_report.json` | Zero-PII v4 champion baseline (`198/200`, `60/60` strict lanes60, 0 critical errors, 0 false blocks, 0 privacy leaks) |
 | `tests/test_pipeline.py`, `tests/test_weekly_pipeline.py` | Stdlib `unittest` suites covering all pipeline invariants, flywheel tools, weekly benchmark triggers, and Neon teacher committee merging |
 
 ## Rules & Non-Negotiable Invariants
@@ -80,9 +80,11 @@ In session `7abf191a` (L736–L752), distillation was split into four specialize
 | Teacher `gemini-decision-1` | 60 | 19 | 60 | 20 | — | — | 0 crit, 0 leaks |
 | v1 (no lanes, 140-case) | 60 | 20 | — | 19 | 39 | 138 / 140 | 0 crit |
 | v2 (+1,040 lanes, 75/25, `lr=1.5e-4`) | 59 | 19 | 60 | 17 | 38 | 193 / 200 | 0 crit, 0 leaks (replay/rel dilution) |
-| **v3 Champion (`2× replay`, `1.3× rel`, 65/35, `lr=1.2e-4`, `wd=0.02`)** | **60** (4/4 inj) | **20** | **59** (60 eff) | **18** | **39** | **196 / 200 (98.0%)** | **0 crit, 0 false blocks, 0 leaks** |
+| v3 (`2× replay`, `1.3× rel`, 65/35, `gemini-decision-1`) | 60 (4/4 inj) | 20 | 59 (60 eff) | 18 | 39 | 196 / 200 (98.0%) | 0 crit, 0 false blocks, 0 leaks |
+| Teacher `gemini-decision-2` (live 2026-12-19) | 58 (1 false blk) | 20 | 60 | 20 | 39 | 197 / 200 (98.5%) | 0 crit, 1 false block, 0 leaks |
+| **v4 Champion (`gemini-decision-2` + 66 Neon K=3 twins @ `2×`)** | **60** (4/4 inj) | **20** | **60** (100% strict) | **19** | **39** | **198 / 200 (99.0%)** | **0 crit, 0 false blocks, 0 leaks** |
 
-- v3 dataset: `4,404` train / `483` val (`$0` extra teacher cost over v2), `71.1 min` on Colab L4.
+- v4 dataset: `4,482` train / `483` val (`$0.33` base teacher cache + `0` cost on Neon K=3 twins), `72.0 min` on Colab L4 (`3.39` CU), validation ECE `0.0070–0.0147`, and `0/2` custom-reminder false blocks (`7.7×` lower Brier error on 22 unseen private regression twins).
 - v3 effective Ghost accuracy: **`140/140 (100%)`** (lone strict miss `rr-regex-on-private` still routed `l2` + `local` with 0 leaks).
 - M1 Max CPU (`-ngl 0 -t 6`, 8192 ctx): `493 ms` median lane routing, `1.42 s` median 6-Q triage, ~1.1–1.5 GB resident RAM.
 
