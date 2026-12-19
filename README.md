@@ -17,6 +17,26 @@ Binary weights (`.gguf`, LoRA `.tar.gz`) live on Hugging Face, not in git. Only 
 
 M1 Max CPU (`-ngl 0 -t 6`, 8192 ctx): `493 ms` median lane/privacy routing, `1.42 s` median 6-question triage, validation ECE `0.007–0.016`.
 
+## Weekly Head-to-Head Benchmark & Neon-Teacher Pipeline
+
+Compare the local `ghost-decision-0.8b` server against Google's Decision API (`google/gemini-decision-2`) across all 200 held-out cases plus live `for-you` / `ghost` override audits, and trigger Neon-as-Teacher retraining on Colab L4 whenever local trails Google, overrides hit 15+, live shadow disagreements hit 5+, or any safety error appears:
+
+```sh
+# Head-to-head 200-case scoreboard (writes mode-0600 reports to ~/.local/state/ghost-decision/):
+python3 flywheel/weekly_benchmark.py
+
+# Weekly orchestrator (benchmark -> data-gated Neon K=3 teacher -> dataset rebuild -> Colab L4 -> promote.py gate):
+bash flywheel/weekly_pipeline.sh --auto
+# Or benchmark only / force retrain:
+bash flywheel/weekly_pipeline.sh --benchmark-only
+bash flywheel/weekly_pipeline.sh --force-train
+```
+
+- Runtime inference stays 100% local (`ghost-decision-0.8b`).
+- Save a mode-`0600` Google AI Studio key to `~/.config/for-you/gemini-api-key` (or set `GEMINI_API_KEY`) to enable the Google Decision API column and live shadow diff (`~$0.015`/week).
+- Neon runs via `agy -p --model gemini-4-neon-xhigh` (`flywheel/neon_teacher.py`) on scrubbed zero-PII archetypes and aggregate suite gaps only, producing `K=3` committee-averaged soft targets gated by PII + 5-gram zero-overlap checks.
+- Promotion stays behind one human approval gate: `weekly_pipeline.sh` posts a `for-you` card when a candidate passes `flywheel/promote.py` and never uploads to Hugging Face or swaps live weights automatically.
+
 ## Recursive Flywheel (Neon + `gemini-decision-2` + Local Overrides)
 
 ### 1. Export local overrides & mine anonymized failure archetypes
@@ -99,7 +119,7 @@ Pass `--update-omarchy-dir ../omarchy-local-ai` to update `recipes/ghost-decisio
 
 ```sh
 python3 -m py_compile *.py flywheel/*.py tests/*.py
-bash -n run_colab_l4.sh
+bash -n run_colab_l4.sh flywheel/weekly_pipeline.sh
 python3 build_dataset.py --dry-run
 python3 build_lanes_and_merge.py --dry-run
 python3 -m unittest discover -s tests -v

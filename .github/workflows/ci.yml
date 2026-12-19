@@ -15,8 +15,8 @@ jobs:
           python-version: "3.12"
       - name: Syntax & shell checks
         run: |
-          python3 -m py_compile *.py flywheel/*.py tests/*.py
-          bash -n run_colab_l4.sh
+          python3 -m py_compile ./*.py flywheel/*.py tests/*.py
+          bash -n run_colab_l4.sh flywheel/weekly_pipeline.sh
       - name: Validate shards & zero-overlap checks
         run: |
           python3 build_dataset.py --dry-run

@@ -28,9 +28,12 @@ Dataset, Neon / Google teacher distillation, BF16 LoRA fine-tuning, 200-case `/v
 | `probe_google_teacher.py` | A/B prompt-audit harness against `google/gemini-decision-2` |
 | `run_colab_l4.sh`, `colab_stream_download.py` | Detached Colab L4 runner with stateless HTTPS monitoring, 4m kernel heartbeat, and resumable Range download |
 | `flywheel/mine_and_anonymize.py` | Audit log miner, deterministic PII scrubber, 5-gram zero-overlap guard, Neon synthetic-twin validator/merger, `K`-run committee averaging, entropy floor, C3 soft-mix |
+| `flywheel/weekly_benchmark.py` | Weekly 200-case head-to-head benchmark (`local ghost-decision-0.8b` vs `google/gemini-decision-2`) + live `for-you`/`ghost` shadow audit + mode-`0600` history & retrain trigger |
+| `flywheel/neon_teacher.py` | Neon-as-Teacher CLI (`agy -p --model gemini-4-neon-xhigh`) authoring zero-PII synthetic twins + `K=3` calibrated soft-label committee validated via `merge_synthetic_twins` |
+| `flywheel/weekly_pipeline.sh` | Weekly orchestrator (export overrides -> benchmark -> data-gated Neon teacher -> dataset rebuild -> Colab L4 -> `promote.py` gate -> `for-you add` approval card) |
 | `flywheel/promote.py` | Automated promotion gate vs `champion_eval_report.json` + pinned `omarchy-local-ai` TOML / `weights.lock.json` updater |
 | `champion_eval_report.json` | Zero-PII v3 champion baseline (`196/200`, `140/140` effective Ghost, 0 critical errors, 0 privacy leaks) |
-| `tests/test_pipeline.py` | Stdlib `unittest` suite covering all pipeline invariants and flywheel tools |
+| `tests/test_pipeline.py`, `tests/test_weekly_pipeline.py` | Stdlib `unittest` suites covering all pipeline invariants, flywheel tools, weekly benchmark triggers, and Neon teacher committee merging |
 
 ## Rules & Non-Negotiable Invariants
 
@@ -120,7 +123,7 @@ In session `7abf191a` (L736–L752), distillation was split into four specialize
 
 ```sh
 python3 -m py_compile *.py flywheel/*.py tests/*.py
-bash -n run_colab_l4.sh
+bash -n run_colab_l4.sh flywheel/weekly_pipeline.sh
 python3 build_dataset.py --dry-run
 python3 build_lanes_and_merge.py --dry-run
 python3 -m unittest discover -s tests -v
