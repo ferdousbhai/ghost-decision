@@ -1,5 +1,7 @@
 # ghost-decision
 
+> **Moved:** This repository has been consolidated into **[`ferdousbhai/ghost-models`](https://github.com/ferdousbhai/ghost-models)** under [`decision/`](https://github.com/ferdousbhai/ghost-models/tree/main/decision) (full git history preserved). Archived here so existing links and commit references remain intact.
+
 Dataset, Neon / Google teacher distillation, BF16 LoRA fine-tuning, 200-case `/v1/systemone` evaluation, and recursive data flywheel for [`ferdous/ghost-decision-0.8b-GGUF`](https://huggingface.co/ferdous/ghost-decision-0.8b-GGUF) (Apache-2.0, `774 MiB` Q8_0 CPU classifier shared by [Ghost](https://github.com/ferdousbhai/ghost) and [For you](https://github.com/ferdousbhai/for-you) via [omarchy-local-ai](https://github.com/ferdousbhai/omarchy-local-ai)).
 
 Binary weights (`.gguf`, LoRA `.tar.gz`) live on Hugging Face, not in git. Only zero-PII synthetic shards (`raw_shards/*.jsonl`), held-out blocklists/eval suites, `champion_eval_report.json`, and training/flywheel scripts live here. See [`AGENTS.md`](AGENTS.md) for full provenance, architecture rationale, Colab L4 operational notes, and direct Neon distillation designs.
